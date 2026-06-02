@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Estúdio de Textos Pro | V10</title>
+    
+    <!-- Bibliotecas -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Press+Start+2P&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Inter:wght@300;400;600;700;900&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #f3f4f6;
+            --surface-color: #ffffff;
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+            --border-color: #e5e7eb;
+            --brand-color: #111827;
+            --brand-hover: #374151;
+            --action-color: #2563eb;
+            --action-hover: #1d4ed8;
+            --danger-color: #ef4444;
+            --radius-md: 12px;
+            --radius-lg: 20px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            padding: 15px;
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+
+        .header-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--surface-color); padding: 12px 20px;
+            border-radius: var(--radius-lg); box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .header-bar h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+        .header-bar .status { font-size: 0.85rem; color: #10b981; font-weight: 600; }
+        .header-actions { display: flex; gap: 6px; }
+        .header-actions button {
+            background: #e5e7eb; color: #111827; border: none;
+            padding: 8px 12px; border-radius: 8px; font-size: 0.85rem;
+            font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .header-actions button:hover { background: #d1d5db; }
+        .header-actions button.danger { background: #fee2e2; color: var(--danger-color); }
+        .header-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .app-layout { display: grid; grid-template-columns: 1fr; gap: 20px; flex: 1; }
+        @media (min-width: 1024px) {
+            .app-layout { grid-template-columns: 320px 1fr 320px; align-items: start; }
+            body { padding-bottom: 15px; }
+        }
+
+        .panel { display: flex; flex-direction: column; gap: 15px; height: 100%; }
+
+        .controls-section {
+            background: var(--surface-color); padding: 20px;
+            border-radius: var(--radius-lg); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex; flex-direction: column; gap: 15px;
+        }
+
+        .section-title {
+            font-size: 1.05rem; font-weight: 700;
+            border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 5px;
+        }
+
+        label {
+            font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);
+            margin-bottom: 6px; display: flex; justify-content: space-between; text-transform: uppercase;
+        }
+        .val-display { color: var(--action-color); font-weight: 700; }
+
+        textarea, input[type="text"], select {
+            width: 100%; padding: 10px; border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); font-family: inherit; font-size: 0.9rem;
+            background-color: #f9fafb; transition: all 0.2s;
+        }
+        textarea:focus, input[type="text"]:focus, select:focus {
+            outline: none; border-color: var(--action-color); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); background-color: #fff;
+        }
+        textarea { height: 120px; resize: vertical; }
+        input[type="range"] { width: 100%; accent-color: var(--action-color); }
+        
+        .control-row { display: flex; gap: 10px; align-items: center; }
+        .control-group { flex: 1; }
+
+        button {
+            background-color: var(--brand-color); color: white; border: none;
+            padding: 12px; border-radius: var(--radius-md); font-size: 0.9rem;
+            font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%;
+        }
+        button:hover { background-color: var(--brand-hover); }
+        button:active { transform: scale(0.98); }
+        button.action { background-color: var(--action-color); }
+        button.danger { background-color: #fee2e2; color: var(--danger-color); }
+        
+        .icon-btn { background: #e5e7eb; color: #111827; padding: 8px; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;}
+        .hidden { display: none !important; }
+
+        .md-toolbar { display: flex; gap: 5px; margin-bottom: -5px; flex-wrap: wrap; }
+        .md-toolbar button {
+            width: auto; padding: 6px 10px; font-size: 0.8rem; background: #e5e7eb; color: #1f2937; border-radius: 6px; font-weight: bold;
+        }
+        .md-toolbar button:hover { background: #d1d5db; }
+
+        .preview-wrapper {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: repeating-conic-gradient(#e5e7eb 0% 25%, transparent 0% 50%) 50% / 20px 20px;
+            padding: 20px; border-radius: var(--radius-lg); position: sticky; top: 20px; min-height: 500px;
+        }
+
+        #export-canvas {
+            position: relative; background-color: #ffffff; width: 100%;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden;
+            transition: border-radius 0.3s ease;
+        }
+
+        #bg-image-layer, #bg-overlay-layer { position: absolute; inset: 0; pointer-events: none; }
+        #bg-image-layer { background-size: cover; background-position: center; z-index: 1; }
+        #bg-overlay-layer { z-index: 2; }
+
+        #content-wrap {
+            position: relative; z-index: 5; width: 100%; height: 100%;
+            display: flex; flex-direction: column; padding: 40px; pointer-events: none;
+        }
+        #render-output { flex-grow: 1; display: flex; flex-direction: column; }
+        .author-signature { margin-top: 20px; font-size: 0.85em; opacity: 0.8; }
+
+        /* Estilo para tabelas no conteúdo principal e nos elementos livres */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 1em 0;
+            font-size: 0.9em;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background-color: #f5f5f5;
+            font-weight: 700;
+            border-bottom-width: 2px;
+        }
+        tr:nth-child(even) {
+            background-color: #fafafa;
+        }
+        /* Responsividade para tabelas em dispositivos pequenos */
+        @media (max-width: 640px) {
+            table {
+                font-size: 0.8rem;
+            }
+            th, td {
+                padding: 6px 8px;
+            }
+        }
+
+        #elements-container { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+
+        .free-element {
+            position: absolute; transform: translate(-50%, -50%);
+            pointer-events: auto; cursor: grab; user-select: none; touch-action: none;
+        }
+        .free-element:active { cursor: grabbing; }
+        .free-element.selected { outline: 3px dashed var(--action-color); outline-offset: 4px; z-index: 999 !important; }
+
+        .free-img-wrapper { position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+        .free-img-wrapper img { display: block; max-width: 300px; pointer-events: none; }
+        .free-img-overlay { position: absolute; inset: 0; pointer-events: none; }
+
+        .free-text-wrapper { white-space: pre-wrap; width: max-content; max-width: 400px; pointer-events: none; }
+        .free-text-wrapper p { margin: 0; }
+        /* Estilo para tabelas dentro de elementos livres */
+        .free-text-wrapper table {
+            width: auto;
+            min-width: 100%;
+            font-size: inherit;
+        }
+
+        #context-panel {
+            border: 2px solid var(--action-color); background: #eff6ff;
+        }
+        .ctx-tabs { display: flex; border-bottom: 1px solid var(--border-color); margin-bottom: 12px; }
+        .ctx-tab-btn {
+            background: transparent; color: var(--text-secondary); border-radius: 0;
+            border-bottom: 3px solid transparent; padding: 8px; flex: 1; font-size: 0.8rem;
+        }
+        .ctx-tab-btn.active { color: var(--action-color); border-bottom-color: var(--action-color); font-weight: 700; }
+        
+        .d-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-width: 140px; margin: 0 auto; }
+        .d-pad button { padding: 8px 0; font-size: 1.1rem; background: #e2e8f0; color: #1e293b; border-radius: 8px; }
+        .d-pad button:active { background: #cbd5e1; }
+
+        @media (max-width: 1023px) {
+            #context-panel {
+                position: fixed !important; bottom: 0; left: 0; width: 100%;
+                background: var(--surface-color); padding: 15px 20px 25px 20px;
+                box-shadow: 0 -10px 40px rgba(0,0,0,0.2); z-index: 9999;
+                border-radius: 20px 20px 0 0; border: none; border-top: 4px solid var(--action-color);
+                max-height: 45vh; overflow-y: auto;
+            }
+            .free-text-wrapper { max-width: 280px; }
+        }
+
+        .ratio-square { aspect-ratio: 1 / 1; max-width: 500px; }
+        .ratio-portrait { aspect-ratio: 4 / 5; max-width: 450px;} 
+        .ratio-story { aspect-ratio: 9 / 16; max-width: 350px;} 
+        .ratio-landscape { aspect-ratio: 16 / 9; max-width: 600px;}
+
+        .font-modern { font-family: 'Inter', sans-serif; }
+        .font-classic { font-family: 'Merriweather', serif; }
+        .font-vintage { font-family: 'Playfair Display', serif; }
+        .font-typewriter { font-family: 'Special Elite', cursive; }
+        .font-gamer { font-family: 'Press Start 2P', cursive; font-size: 0.7em;}
+        .font-arial { font-family: Arial, sans-serif; }
+        .font-times { font-family: 'Times New Roman', Times, serif; }
+
+        #render-output { text-align: inherit; }
+        #render-output p, #render-output ul, #render-output ol, #render-output blockquote { margin-bottom: 1em; }
+        #render-output ul, #render-output ol { padding-left: 20px; }
+        #render-output blockquote { border-left: 4px solid currentColor; padding-left: 10px; opacity: 0.8; font-style: italic; }
+        #render-output h1, #render-output h2, #render-output h3 { margin-bottom: 0.5em; }
+        
+        .justify-text { text-align: justify; text-justify: inter-word; }
+
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: #10b981; color: white; padding: 12px 24px; border-radius: 30px;
+            font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: transform 0.3s; z-index: 10000;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        <h1>Estúdio de Textos <span style="color:var(--action-color)">Pro</span> <span style="font-size:0.8rem; color:#6b7280; font-weight:normal">V10</span></h1>
+        <div class="header-actions">
+            <button id="undo-btn" disabled aria-label="Desfazer" title="Desfazer">↩</button>
+            <button id="redo-btn" disabled aria-label="Refazer" title="Refazer">↪</button>
+            <button id="clear-btn" class="danger" aria-label="Limpar Tudo" title="Limpar tudo">🗑️</button>
+        </div>
+        <span class="status" id="save-status">✔️ Autosalvo</span>
+    </div>
+
+    <div class="app-layout">
+        
+        <!-- COLUNA 1: CONTEÚDO PRINCIPAL -->
+        <div class="panel">
+            <div class="controls-section">
+                <div class="section-title">1. Texto do Fundo</div>
+                
+                <div class="control-group">
+                    <div class="md-toolbar">
+                        <button onclick="insertMD('**', '**')" title="Negrito">B</button>
+                        <button onclick="insertMD('*', '*')" title="Itálico">I</button>
+                        <button onclick="insertMD('# ', '')" title="Título H1">H1</button>
+                        <button onclick="insertMD('> ', '')" title="Citação">❞</button>
+                        <button onclick="insertMD('- ', '')" title="Lista Pontos">• Lista</button>
+                        <!-- Botão para exemplo rápido de tabela -->
+                        <button onclick="insertMD('| Cabeçalho 1 | Cabeçalho 2 |\n|------------|------------|\n| Célula 1   | Célula 2   |\n', '')" title="Inserir tabela">⊞ Tabela</button>
+                    </div>
+                    <textarea id="markdown-input" placeholder="Escreva o texto principal aqui... (suporta tabelas Markdown)"></textarea>
+                </div>
+                <div class="control-group">
+                    <label>Assinatura (Rodapé)</label>
+                    <input type="text" id="signature-input" placeholder="@SeuPerfil">
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="section-title">2. Estilo do Fundo e Arte</div>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Formato</label>
+                        <select id="ratio-select">
+                            <option value="ratio-square">Quadrado (1:1)</option>
+                            <option value="ratio-portrait" selected>Retrato (4:5)</option>
+                            <option value="ratio-story">Stories (9:16)</option>
+                            <option value="ratio-landscape">YouTube (16:9)</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Cantos (Bordas)</label>
+                        <select id="canvas-corners">
+                            <option value="0px" selected>Quadrados</option>
+                            <option value="20px">Arredondados</option>
+                            <option value="40px">Bem Redondos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Tipo de Fundo</label>
+                    <select id="bg-type">
+                        <option value="solid">Cor Sólida</option>
+                        <option value="gradient">Gradiente</option>
+                        <option value="image">Imagem de Fundo</option>
+                    </select>
+                </div>
+
+                <div id="controls-solid" class="control-group"><input type="color" id="bg-color-1" value="#ffffff" style="width:100%; height:40px; border-radius:8px;"></div>
+                
+                <div id="controls-gradient" class="hidden">
+                    <div class="control-row">
+                        <input type="color" id="grad-color-1" value="#ff9a9e" style="height:40px; border-radius:8px;">
+                        <input type="color" id="grad-color-2" value="#fecfef" style="height:40px; border-radius:8px;">
+                    </div>
+                    <label style="margin-top:10px;">Ângulo <span id="grad-angle-val" class="val-display">45°</span></label>
+                    <input type="range" id="grad-angle" min="0" max="360" value="45">
+                </div>
+
+                <div id="controls-image" class="hidden">
+                    <input type="file" id="image-upload" accept="image/*" style="font-size: 0.8rem;">
+                    <div style="margin-top:10px;">
+                        <label>Película (Cor por cima da foto)</label>
+                        <div class="control-row">
+                            <input type="color" id="overlay-color" value="#000000" style="height:35px; width: 60px; border-radius:8px;">
+                            <input type="range" id="overlay-opacity" min="0" max="100" value="50">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUNA 2: PREVIEW -->
+        <div class="panel">
+            <div class="preview-wrapper" id="preview-area">
+                <div id="export-canvas" class="ratio-portrait font-modern">
+                    <div id="bg-image-layer"></div>
+                    <div id="bg-overlay-layer" style="background: #ffffff;"></div>
+                    
+                    <div id="content-wrap">
+                        <div id="render-output"></div>
+                        <div id="signature-output" class="author-signature"></div>
+                    </div>
+                    
+                    <div id="elements-container"></div>
+                </div>
+
+                <div class="btn-group" style="margin-top: 20px; width: 100%; max-width: 450px;">
+                    <button id="download-btn" class="action">💾 Salvar Imagem</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUNA 3: ELEMENTOS LIVRES E TIPOGRAFIA -->
+        <div class="panel">
+            
+            <div class="controls-section">
+                <div class="section-title">3. Textos e Imagens Extras</div>
+                
+                <div class="control-row">
+                    <button id="btn-add-text" style="font-size: 0.8rem;">+ Texto Livre</button>
+                    <label for="sticker-upload" class="icon-btn" style="cursor:pointer; background:var(--brand-color); color:white; border-radius:12px; padding:12px; font-weight:600; font-size:0.8rem; width:100%; margin: 0;">+ Imagem / Sticker</label>
+                    <input type="file" id="sticker-upload" accept="image/*" multiple class="hidden">
+                </div>
+                
+                <!-- PAINEL DE CONTEXTO OTIMIZADO -->
+                <div id="context-panel" class="controls-section hidden" style="padding-top: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <span style="font-size: 0.9rem; font-weight: 700; color: var(--action-color);">Editando Elemento</span>
+                        <button id="btn-close-context" aria-label="Fechar" style="background: transparent; color: var(--text-secondary); width: auto; padding: 5px; font-size: 1.2rem;">✕</button>
+                    </div>
+
+                    <div class="ctx-tabs">
+                        <button class="ctx-tab-btn active" data-tab="ctx-tab-content" id="tab-btn-content">✍️ Conteúdo</button>
+                        <button class="ctx-tab-btn" data-tab="ctx-tab-style">🎨 Estilo</button>
+                        <button class="ctx-tab-btn" data-tab="ctx-tab-pos">↕️ Ajustes</button>
+                    </div>
+
+                    <div id="ctx-tab-content" class="ctx-tab-panel">
+                        <div id="tool-text" class="hidden">
+                            <textarea id="ctx-text-content" placeholder="O que está escrito? (Markdown com tabelas)" style="height: 80px;"></textarea>
+                        </div>
+                        <div id="tool-img" class="hidden">
+                            <p style="font-size: 0.8rem; color: var(--text-secondary); text-align:center; padding: 10px;">Imagem selecionada. Use as outras abas para editar as propriedades.</p>
+                        </div>
+                    </div>
+
+                    <div id="ctx-tab-style" class="ctx-tab-panel hidden">
+                        <label>Tamanho <span id="val-ctx-scale" class="val-display">1.0x</span></label>
+                        <input type="range" id="ctx-scale" min="0.1" max="4" step="0.05" value="1" style="margin-bottom: 10px;">
+                        
+                        <div id="style-tool-text" class="hidden">
+                            <div class="control-row">
+                                <div class="control-group">
+                                    <label>Cor</label>
+                                    <input type="color" id="ctx-text-color" style="height:35px; width:100%; border-radius:8px;">
+                                </div>
+                                <div class="control-group">
+                                    <label>Alinhamento</label>
+                                    <select id="ctx-text-align">
+                                        <option value="left">Esquerda</option>
+                                        <option value="center">Centro</option>
+                                        <option value="right">Direita</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="style-tool-img" class="hidden">
+                            <div class="control-row" style="margin-bottom: 10px;">
+                                <div class="control-group">
+                                    <label>Cantos</label>
+                                    <select id="ctx-img-radius">
+                                        <option value="0px">Quadrados</option>
+                                        <option value="16px">Arredondados</option>
+                                        <option value="50%">Círculo Perfeito</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <label>Película (Cor/Opacidade)</label>
+                            <div class="control-row">
+                                <input type="color" id="ctx-img-color" style="height:35px; width: 60px; border-radius:8px;">
+                                <input type="range" id="ctx-img-opacity" min="0" max="100" value="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="ctx-tab-pos" class="ctx-tab-panel hidden">
+                        <label style="font-size:0.8rem; text-align:center; display:block; margin-bottom: 8px;">Ajuste Fino (Direcional)</label>
+                        <div class="d-pad">
+                            <div></div>
+                            <button id="ctx-up" aria-label="Mover Cima">↑</button>
+                            <div></div>
+                            <button id="ctx-left" aria-label="Mover Esquerda">←</button>
+                            <button id="ctx-down" aria-label="Mover Baixo">↓</button>
+                            <button id="ctx-right" aria-label="Mover Direita">→</button>
+                        </div>
+
+                        <div class="control-row" style="margin-top: 15px;">
+                            <button id="ctx-front" style="background:#e5e7eb; color:#000; font-size:0.8rem;" aria-label="Subir Camada">⬆️ P/ Frente</button>
+                            <button id="ctx-back" style="background:#e5e7eb; color:#000; font-size:0.8rem;" aria-label="Recuar Camada">⬇️ P/ Trás</button>
+                            <button id="ctx-delete" class="danger" aria-label="Apagar" style="font-size:0.8rem;">🗑️ Apagar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="section-title">4. Tipografia Global</div>
+
+                <div class="control-group">
+                    <label>Fonte da Arte</label>
+                    <select id="font-select">
+                        <option value="font-modern">Moderna (Inter)</option>
+                        <option value="font-classic">Clássica (Merriweather)</option>
+                        <option value="font-vintage">Elegante (Playfair)</option>
+                        <option value="font-typewriter">Máquina (Special Elite)</option>
+                        <option value="font-gamer">Gamer (Press Start)</option>
+                        <option value="font-arial">Arial</option>
+                        <option value="font-times">Times New Roman</option>
+                    </select>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Peso</label>
+                        <select id="weight-select">
+                            <option value="300">Fino</option>
+                            <option value="400" selected>Normal</option>
+                            <option value="700">Negrito</option>
+                            <option value="900">Black</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Cor Global</label>
+                        <input type="color" id="text-color" value="#111827" style="height:40px; border-radius:8px;">
+                    </div>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-group">
+                        <label>Alin. Horizontal</label>
+                        <select id="align-h-select">
+                            <option value="left">Esquerda</option>
+                            <option value="center" selected>Centro</option>
+                            <option value="right">Direita</option>
+                            <option value="justify">Justificado</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Alin. Vertical</label>
+                        <select id="align-v-select">
+                            <option value="flex-start">Topo</option>
+                            <option value="center" selected>Meio</option>
+                            <option value="flex-end">Base</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Tamanho do Texto Central</label>
+                    <input type="range" id="size-slider" min="12" max="60" value="20">
+                </div>
+
+                <div class="control-group">
+                    <label>Espaçamento Interno (Margem)</label>
+                    <input type="range" id="padding-slider" min="10" max="100" value="40">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" aria-live="polite">Sucesso!</div>
+
+    <script>
+        // Configuração do Marked com suporte a tabelas (GFM já ativo)
+        marked.setOptions({ gfm: true, breaks: true });
+
+        // --- REFERÊNCIAS DO DOM ---
+        const UI = {
+            mainText: document.getElementById('markdown-input'),
+            signature: document.getElementById('signature-input'),
+            canvas: document.getElementById('export-canvas'),
+            outputMain: document.getElementById('render-output'),
+            outputSig: document.getElementById('signature-output'),
+            contentWrap: document.getElementById('content-wrap'),
+            bgImage: document.getElementById('bg-image-layer'),
+            bgOverlay: document.getElementById('bg-overlay-layer'),
+            elementsContainer: document.getElementById('elements-container'),
+            
+            ratio: document.getElementById('ratio-select'),
+            canvasCorners: document.getElementById('canvas-corners'),
+            bgType: document.getElementById('bg-type'),
+            bgColor: document.getElementById('bg-color-1'),
+            gradColor1: document.getElementById('grad-color-1'),
+            gradColor2: document.getElementById('grad-color-2'),
+            gradAngle: document.getElementById('grad-angle'),
+            gradAngleVal: document.getElementById('grad-angle-val'),
+            overlayColor: document.getElementById('overlay-color'),
+            overlayOpacity: document.getElementById('overlay-opacity'),
+            
+            font: document.getElementById('font-select'),
+            weight: document.getElementById('weight-select'),
+            alignH: document.getElementById('align-h-select'),
+            alignV: document.getElementById('align-v-select'),
+            size: document.getElementById('size-slider'),
+            padding: document.getElementById('padding-slider'),
+            textColor: document.getElementById('text-color'),
+            
+            ctxPanel: document.getElementById('context-panel'),
+            ctxToolText: document.getElementById('tool-text'),
+            ctxToolImg: document.getElementById('tool-img'),
+            ctxStyleText: document.getElementById('style-tool-text'),
+            ctxStyleImg: document.getElementById('style-tool-img'),
+            ctxTextContent: document.getElementById('ctx-text-content'),
+            ctxTextColor: document.getElementById('ctx-text-color'),
+            ctxTextAlign: document.getElementById('ctx-text-align'),
+            ctxImgRadius: document.getElementById('ctx-img-radius'),
+            ctxImgColor: document.getElementById('ctx-img-color'),
+            ctxImgOpacity: document.getElementById('ctx-img-opacity'),
+            ctxScale: document.getElementById('ctx-scale'),
+            valScale: document.getElementById('val-ctx-scale'),
+            undoBtn: document.getElementById('undo-btn'),
+            redoBtn: document.getElementById('redo-btn'),
+            clearBtn: document.getElementById('clear-btn')
+        };
+
+        function insertMD(prefix, suffix) {
+            const el = UI.mainText;
+            const start = el.selectionStart;
+            const end = el.selectionEnd;
+            const text = el.value;
+            
+            const before = text.substring(0, start);
+            const selection = text.substring(start, end);
+            const after = text.substring(end, text.length);
+            
+            el.value = before + prefix + selection + suffix + after;
+            el.focus();
+            el.selectionStart = start + prefix.length;
+            el.selectionEnd = start + prefix.length + selection.length;
+            
+            updateGlobalVisuals();
+            pushHistory();
+        }
+        window.insertMD = insertMD;
+
+        // Lógica de Tabs do Painel de Contexto
+        document.querySelectorAll('.ctx-tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.ctx-tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.ctx-tab-panel').forEach(p => p.classList.add('hidden'));
+                
+                e.target.classList.add('active');
+                document.getElementById(e.target.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        let state = {
+            uploadedBgURL: '',
+            elements: []
+        };
+        let activeElId = null;
+
+        const MAX_HISTORY = 30;
+        let history = [];
+        let historyIndex = -1;
+
+        function pushHistory() {
+            history = history.slice(0, historyIndex + 1);
+            history.push(JSON.parse(JSON.stringify(state)));
+            if (history.length > MAX_HISTORY) history.shift();
+            historyIndex = history.length - 1;
+            updateUndoRedoButtons();
+        }
+
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                state = JSON.parse(JSON.stringify(history[historyIndex]));
+                applyStateToUI();
+                updateUndoRedoButtons();
+            }
+        }
+
+        function redo() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                state = JSON.parse(JSON.stringify(history[historyIndex]));
+                applyStateToUI();
+                updateUndoRedoButtons();
+            }
+        }
+
+        function updateUndoRedoButtons() {
+            UI.undoBtn.disabled = historyIndex <= 0;
+            UI.redoBtn.disabled = historyIndex >= history.length - 1;
+        }
+
+        function applyStateToUI() {
+            UI.mainText.value = state.mainText || '';
+            UI.signature.value = state.signature || '';
+            UI.ratio.value = state.ratio || 'ratio-portrait';
+            UI.canvasCorners.value = state.canvasCorners || '0px';
+            UI.bgType.value = state.bgType || 'solid';
+            UI.bgColor.value = state.bgColor || '#ffffff';
+            UI.gradColor1.value = state.gradColor1 || '#ff9a9e';
+            UI.gradColor2.value = state.gradColor2 || '#fecfef';
+            UI.gradAngle.value = state.gradAngle || 45;
+            UI.overlayColor.value = state.overlayColor || '#000000';
+            UI.overlayOpacity.value = state.overlayOpacity || 50;
+            UI.font.value = state.font || 'font-modern';
+            UI.weight.value = state.weight || '400';
+            UI.alignH.value = state.alignH || 'center';
+            UI.alignV.value = state.alignV || 'center';
+            UI.size.value = state.size || 20;
+            UI.padding.value = state.padding || 40;
+            UI.textColor.value = state.textColor || '#111827';
+            state.uploadedBgURL = state.uploadedBgURL || '';
+            state.elements = state.elements || [];
+            activeElId = null;
+            UI.ctxPanel.classList.add('hidden');
+            updateGlobalVisuals();
+            renderElements();
+        }
+
+        function resetProject() {
+            if (confirm('Tem certeza que deseja limpar todo o projeto? Esta ação não pode ser desfeita.')) {
+                state = { uploadedBgURL: '', elements: [] };
+                UI.mainText.value = '';
+                UI.signature.value = '';
+                UI.ratio.value = 'ratio-portrait';
+                UI.canvasCorners.value = '0px';
+                UI.bgType.value = 'solid';
+                UI.bgColor.value = '#ffffff';
+                UI.gradColor1.value = '#ff9a9e';
+                UI.gradColor2.value = '#fecfef';
+                UI.gradAngle.value = 45;
+                UI.overlayColor.value = '#000000';
+                UI.overlayOpacity.value = 50;
+                UI.font.value = 'font-modern';
+                UI.weight.value = '400';
+                UI.alignH.value = 'center';
+                UI.alignV.value = 'center';
+                UI.size.value = 20;
+                UI.padding.value = 40;
+                UI.textColor.value = '#111827';
+                activeElId = null;
+                UI.ctxPanel.classList.add('hidden');
+                history = []; historyIndex = -1;
+                pushHistory();
+                updateGlobalVisuals();
+                renderElements();
+                showToast('Projeto limpo.');
+            }
+        }
+
+        UI.undoBtn.addEventListener('click', undo);
+        UI.redoBtn.addEventListener('click', redo);
+        UI.clearBtn.addEventListener('click', resetProject);
+
+        function updateGlobalVisuals() {
+            const rawHtml = marked.parse(UI.mainText.value);
+            UI.outputMain.innerHTML = DOMPurify.sanitize(rawHtml);
+            UI.outputSig.innerText = UI.signature.value;
+            
+            UI.canvas.className = `${UI.ratio.value} ${UI.font.value}`;
+            UI.canvas.style.borderRadius = UI.canvasCorners.value;
+            
+            UI.canvas.style.color = UI.textColor.value;
+            UI.contentWrap.style.fontWeight = UI.weight.value;
+            UI.contentWrap.style.fontSize = `${UI.size.value}px`;
+            UI.contentWrap.style.padding = `${UI.padding.value}px`;
+            
+            UI.outputMain.style.justifyContent = UI.alignV.value;
+            if (UI.alignH.value === 'justify') {
+                UI.outputMain.className = 'justify-text';
+                UI.contentWrap.style.textAlign = 'left';
+                UI.outputSig.style.textAlign = 'right';
+            } else {
+                UI.outputMain.className = '';
+                UI.contentWrap.style.textAlign = UI.alignH.value;
+                UI.outputSig.style.textAlign = UI.alignH.value;
+            }
+
+            document.getElementById('controls-solid').classList.add('hidden');
+            document.getElementById('controls-gradient').classList.add('hidden');
+            document.getElementById('controls-image').classList.add('hidden');
+            
+            UI.bgImage.style.backgroundImage = 'none';
+            UI.bgOverlay.style.background = 'transparent';
+
+            if (UI.bgType.value === 'solid') {
+                document.getElementById('controls-solid').classList.remove('hidden');
+                UI.bgOverlay.style.background = UI.bgColor.value;
+            } else if (UI.bgType.value === 'gradient') {
+                document.getElementById('controls-gradient').classList.remove('hidden');
+                UI.bgOverlay.style.background = `linear-gradient(${UI.gradAngle.value}deg, ${UI.gradColor1.value}, ${UI.gradColor2.value})`;
+            } else if (UI.bgType.value === 'image') {
+                document.getElementById('controls-image').classList.remove('hidden');
+                if (state.uploadedBgURL) UI.bgImage.style.backgroundImage = `url(${state.uploadedBgURL})`;
+                let hex = UI.overlayColor.value;
+                let r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+                UI.bgOverlay.style.background = `rgba(${r}, ${g}, ${b}, ${UI.overlayOpacity.value / 100})`;
+            }
+
+            UI.gradAngleVal.textContent = `${UI.gradAngle.value}°`;
+            
+            saveToStorage();
+        }
+
+        const globalInputs = [UI.mainText, UI.signature, UI.ratio, UI.canvasCorners, UI.bgType,
+            UI.bgColor, UI.gradColor1, UI.gradColor2, UI.font, UI.weight,
+            UI.alignH, UI.alignV, UI.size, UI.padding, UI.textColor
+        ];
+        globalInputs.forEach(el => {
+            el.addEventListener('input', updateGlobalVisuals);
+            if (el === UI.mainText || el === UI.signature) {
+                el.addEventListener('change', pushHistory);
+            } else {
+                el.addEventListener('change', pushHistory);
+            }
+        });
+        [UI.gradAngle, UI.overlayOpacity].forEach(el => {
+            el.addEventListener('input', () => {
+                updateGlobalVisuals();
+                UI.gradAngleVal.textContent = `${UI.gradAngle.value}°`;
+            });
+            el.addEventListener('change', pushHistory);
+        });
+        UI.overlayColor.addEventListener('input', updateGlobalVisuals);
+        UI.overlayColor.addEventListener('change', pushHistory);
+
+        document.getElementById('image-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                state.uploadedBgURL = ev.target.result;
+                pushHistory();
+                updateGlobalVisuals();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function generateId() { return 'el_' + Math.random().toString(36).substr(2, 9); }
+        function getTopZ() { return state.elements.length > 0 ? Math.max(...state.elements.map(e => e.zIndex)) + 1 : 10; }
+
+        document.getElementById('btn-add-text').addEventListener('click', () => {
+            const id = generateId();
+            state.elements.push({
+                id, type: 'text', content: 'Novo Texto\n\n| Tabela | Exemplo |\n|--------|---------|\n| Linha 1 | Valor 1 |', x: 50, y: 50, scale: 1,
+                zIndex: getTopZ(), color: UI.textColor.value, textAlign: 'left'
+            });
+            pushHistory();
+            renderElements();
+            selectElement(id);
+            document.getElementById('tab-btn-content').click();
+            setTimeout(() => UI.ctxTextContent.focus(), 50);
+        });
+
+        document.getElementById('sticker-upload').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+            
+            let loaded = 0;
+            const total = files.length;
+            showToast(`Processando ${total} imagem(ns)...`);
+
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const id = generateId();
+                    state.elements.push({
+                        id, type: 'image', src: ev.target.result, x: 20 + (index % 3) * 10,
+                        y: 20 + Math.floor(index / 3) * 10, scale: 1, zIndex: getTopZ(),
+                        radius: '0px', overlayColor: '#000000', overlayOpacity: 0
+                    });
+                    loaded++;
+                    if (loaded === total) {
+                        pushHistory();
+                        renderElements();
+                        showToast(`${total} imagem(ns) adicionada(s)!`);
+                        selectElement(state.elements[state.elements.length - 1].id);
+                        document.getElementById('tab-btn-content').click();
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        });
+
+        function renderElements() {
+            UI.elementsContainer.innerHTML = '';
+            const sorted = [...state.elements].sort((a,b) => a.zIndex - b.zIndex);
+            sorted.forEach(el => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'free-element' + (el.id === activeElId ? ' selected' : '');
+                wrapper.dataset.id = el.id;
+                wrapper.style.left = `${clamp(el.x, 0, 100)}%`;
+                wrapper.style.top = `${clamp(el.y, 0, 100)}%`;
+                wrapper.style.transform = `translate(-50%, -50%) scale(${el.scale})`;
+                wrapper.style.zIndex = el.zIndex;
+                
+                wrapper.addEventListener('pointerdown', onElementPointerDown);
+
+                if (el.type === 'text') {
+                    const txt = document.createElement('div');
+                    txt.className = 'free-text-wrapper';
+                    txt.style.color = el.color || 'inherit';
+                    txt.style.textAlign = el.textAlign || 'left';
+                    txt.innerHTML = DOMPurify.sanitize(marked.parse(el.content));
+                    wrapper.appendChild(txt);
+                } 
+                else if (el.type === 'image') {
+                    const imgBox = document.createElement('div');
+                    imgBox.className = 'free-img-wrapper';
+                    imgBox.style.borderRadius = el.radius;
+                    
+                    const img = document.createElement('img');
+                    img.src = el.src;
+                    
+                    const overlay = document.createElement('div');
+                    overlay.className = 'free-img-overlay';
+                    let hex = el.overlayColor || '#000000';
+                    let r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+                    overlay.style.background = `rgba(${r}, ${g}, ${b}, ${(el.overlayOpacity||0) / 100})`;
+                    
+                    imgBox.appendChild(img);
+                    imgBox.appendChild(overlay);
+                    wrapper.appendChild(imgBox);
+                }
+                
+                UI.elementsContainer.appendChild(wrapper);
+            });
+        }
+
+        function clamp(val, min, max) { return Math.min(max, Math.max(min, val)); }
+
+        function updateElementPosition(id, x, y) {
+            const el = state.elements.find(e => e.id === id);
+            if (!el) return;
+            el.x = clamp(x, 0, 100);
+            el.y = clamp(y, 0, 100);
+            const domEl = document.querySelector(`.free-element[data-id="${id}"]`);
+            if (domEl) {
+                domEl.style.left = `${el.x}%`;
+                domEl.style.top = `${el.y}%`;
+            }
+        }
+
+        function updateElementScale(id, scale) {
+            const el = state.elements.find(e => e.id === id);
+            if (!el) return;
+            el.scale = scale;
+            const domEl = document.querySelector(`.free-element[data-id="${id}"]`);
+            if (domEl) {
+                domEl.style.transform = `translate(-50%, -50%) scale(${el.scale})`;
+            }
+        }
+
+        function updateElementContent(id, content) {
+            const el = state.elements.find(e => e.id === id);
+            if (!el || el.type !== 'text') return;
+            el.content = content;
+            const txtWrapper = document.querySelector(`.free-element[data-id="${id}"] .free-text-wrapper`);
+            if (txtWrapper) {
+                txtWrapper.innerHTML = DOMPurify.sanitize(marked.parse(content));
+            }
+        }
+
+        function updateElementImageProps(id, props) {
+            const el = state.elements.find(e => e.id === id);
+            if (!el || el.type !== 'image') return;
+            Object.assign(el, props);
+            const wrapper = document.querySelector(`.free-element[data-id="${id}"]`);
+            if (!wrapper) return;
+            const imgBox = wrapper.querySelector('.free-img-wrapper');
+            const overlay = wrapper.querySelector('.free-img-overlay');
+            if (imgBox && props.radius !== undefined) imgBox.style.borderRadius = props.radius;
+            if (overlay && (props.overlayColor !== undefined || props.overlayOpacity !== undefined)) {
+                let hex = el.overlayColor || '#000000';
+                let r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+                overlay.style.background = `rgba(${r}, ${g}, ${b}, ${(el.overlayOpacity||0) / 100})`;
+            }
+        }
+
+        function selectElement(id) {
+            document.querySelectorAll('.free-element.selected').forEach(el => el.classList.remove('selected'));
+            if (!id) {
+                activeElId = null;
+                UI.ctxPanel.classList.add('hidden');
+                return;
+            }
+            activeElId = id;
+            const el = state.elements.find(e => e.id === id);
+            if (!el) return;
+
+            const domEl = document.querySelector(`.free-element[data-id="${id}"]`);
+            if (domEl) domEl.classList.add('selected');
+
+            UI.ctxPanel.classList.remove('hidden');
+            UI.ctxScale.value = el.scale;
+            UI.valScale.innerText = `${el.scale}x`;
+
+            if (el.type === 'text') {
+                UI.ctxToolText.classList.remove('hidden');
+                UI.ctxToolImg.classList.add('hidden');
+                UI.ctxStyleText.classList.remove('hidden');
+                UI.ctxStyleImg.classList.add('hidden');
+                
+                UI.ctxTextContent.value = el.content;
+                UI.ctxTextColor.value = el.color || UI.textColor.value;
+                UI.ctxTextAlign.value = el.textAlign || 'left';
+            } else {
+                UI.ctxToolText.classList.add('hidden');
+                UI.ctxToolImg.classList.remove('hidden');
+                UI.ctxStyleText.classList.add('hidden');
+                UI.ctxStyleImg.classList.remove('hidden');
+                
+                UI.ctxImgRadius.value = el.radius;
+                UI.ctxImgColor.value = el.overlayColor;
+                UI.ctxImgOpacity.value = el.overlayOpacity;
+            }
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('#export-canvas') && !e.target.closest('.free-element')) {
+                selectElement(null);
+            }
+        });
+        document.getElementById('btn-close-context').addEventListener('click', () => selectElement(null));
+
+        UI.ctxScale.addEventListener('input', (e) => {
+            if (!activeElId) return;
+            updateElementScale(activeElId, e.target.value);
+            UI.valScale.innerText = `${e.target.value}x`;
+            saveToStorage();
+        });
+        UI.ctxScale.addEventListener('change', pushHistory);
+
+        UI.ctxTextContent.addEventListener('input', (e) => {
+            if (!activeElId) return;
+            updateElementContent(activeElId, e.target.value);
+            saveToStorage();
+        });
+        UI.ctxTextContent.addEventListener('change', pushHistory);
+
+        UI.ctxTextColor.addEventListener('input', (e) => {
+            if (!activeElId) return;
+            const el = state.elements.find(e => e.id === activeElId);
+            if (el && el.type === 'text') {
+                el.color = e.target.value;
+                const txtWrapper = document.querySelector(`.free-element[data-id="${activeElId}"] .free-text-wrapper`);
+                if (txtWrapper) txtWrapper.style.color = el.color;
+                saveToStorage();
+            }
+        });
+        UI.ctxTextColor.addEventListener('change', pushHistory);
+
+        UI.ctxTextAlign.addEventListener('change', (e) => {
+            if (!activeElId) return;
+            const el = state.elements.find(e => e.id === activeElId);
+            if (el && el.type === 'text') {
+                el.textAlign = e.target.value;
+                const txtWrapper = document.querySelector(`.free-element[data-id="${activeElId}"] .free-text-wrapper`);
+                if (txtWrapper) txtWrapper.style.textAlign = el.textAlign;
+                pushHistory();
+                saveToStorage();
+            }
+        });
+
+        function handleImgPropChange() {
+            if (!activeElId) return;
+            const props = {
+                radius: UI.ctxImgRadius.value,
+                overlayColor: UI.ctxImgColor.value,
+                overlayOpacity: UI.ctxImgOpacity.value
+            };
+            updateElementImageProps(activeElId, props);
+            saveToStorage();
+        }
+        UI.ctxImgRadius.addEventListener('change', () => { handleImgPropChange(); pushHistory(); });
+        UI.ctxImgColor.addEventListener('input', handleImgPropChange);
+        UI.ctxImgColor.addEventListener('change', pushHistory);
+        UI.ctxImgOpacity.addEventListener('input', handleImgPropChange);
+        UI.ctxImgOpacity.addEventListener('change', pushHistory);
+
+        document.getElementById('ctx-delete').addEventListener('click', () => {
+            if (!activeElId) return;
+            state.elements = state.elements.filter(x => x.id !== activeElId);
+            selectElement(null);
+            pushHistory();
+            renderElements();
+            saveToStorage();
+        });
+
+        document.getElementById('ctx-front').addEventListener('click', () => {
+            if (!activeElId) return;
+            const el = state.elements.find(x => x.id === activeElId);
+            if (el) {
+                el.zIndex = getTopZ();
+                pushHistory();
+                renderElements();
+                saveToStorage();
+            }
+        });
+
+        document.getElementById('ctx-back').addEventListener('click', () => {
+            if (!activeElId) return;
+            const el = state.elements.find(x => x.id === activeElId);
+            if (el) {
+                const minZ = state.elements.length > 1 ? Math.min(...state.elements.map(e => e.zIndex)) : 10;
+                el.zIndex = Math.max(1, minZ - 1);
+                pushHistory();
+                renderElements();
+                saveToStorage();
+            }
+        });
+
+        function moveEl(dx, dy) {
+            if (!activeElId) return;
+            const el = state.elements.find(x => x.id === activeElId);
+            if (el) {
+                el.x = clamp(el.x + dx, 0, 100);
+                el.y = clamp(el.y + dy, 0, 100);
+                const domEl = document.querySelector(`.free-element[data-id="${activeElId}"]`);
+                if (domEl) {
+                    domEl.style.left = `${el.x}%`;
+                    domEl.style.top = `${el.y}%`;
+                }
+                pushHistory();
+                saveToStorage();
+            }
+        }
+        document.getElementById('ctx-up').addEventListener('click', () => moveEl(0, -1));
+        document.getElementById('ctx-down').addEventListener('click', () => moveEl(0, 1));
+        document.getElementById('ctx-left').addEventListener('click', () => moveEl(-1, 0));
+        document.getElementById('ctx-right').addEventListener('click', () => moveEl(1, 0));
+
+        let isDragging = false;
+        let dragTarget = null;
+        let startX, startY, initLeft, initTop;
+
+        function onElementPointerDown(e) {
+            e.preventDefault();
+            const wrapper = e.currentTarget;
+            selectElement(wrapper.dataset.id);
+            dragTarget = wrapper;
+            isDragging = true;
+            
+            dragTarget.setPointerCapture(e.pointerId);
+            
+            startX = e.clientX;
+            startY = e.clientY;
+            
+            const el = state.elements.find(x => x.id === wrapper.dataset.id);
+            initLeft = el.x;
+            initTop = el.y;
+
+            dragTarget.addEventListener('pointermove', onDrag);
+            dragTarget.addEventListener('pointerup', endDrag);
+            dragTarget.addEventListener('pointercancel', endDrag);
+        }
+
+        function onDrag(e) {
+            if (!isDragging || !dragTarget) return;
+            
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            
+            const rect = UI.canvas.getBoundingClientRect();
+            const pctX = initLeft + (dx / rect.width) * 100;
+            const pctY = initTop + (dy / rect.height) * 100;
+            
+            updateElementPosition(dragTarget.dataset.id, pctX, pctY);
+        }
+
+        function endDrag(e) {
+            if (isDragging && dragTarget) {
+                isDragging = false;
+                dragTarget.releasePointerCapture(e.pointerId);
+                dragTarget.removeEventListener('pointermove', onDrag);
+                dragTarget.removeEventListener('pointerup', endDrag);
+                dragTarget.removeEventListener('pointercancel', endDrag);
+                dragTarget = null;
+                pushHistory();
+                saveToStorage();
+            }
+        }
+
+        const STORE_KEY = 'estudioTextosV10';
+        let saveTimer;
+        
+        async function saveToStorage() {
+            document.getElementById('save-status').innerText = '⏳ Salvando...';
+            document.getElementById('save-status').style.color = 'gray';
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(async () => {
+                const data = {
+                    mainText: UI.mainText.value, signature: UI.signature.value,
+                    ratio: UI.ratio.value, canvasCorners: UI.canvasCorners.value,
+                    bgType: UI.bgType.value, bgColor: UI.bgColor.value,
+                    gradColor1: UI.gradColor1.value, gradColor2: UI.gradColor2.value, gradAngle: UI.gradAngle.value,
+                    overlayColor: UI.overlayColor.value, overlayOpacity: UI.overlayOpacity.value,
+                    font: UI.font.value, weight: UI.weight.value, alignH: UI.alignH.value, alignV: UI.alignV.value,
+                    size: UI.size.value, padding: UI.padding.value, textColor: UI.textColor.value,
+                    uploadedBgURL: state.uploadedBgURL,
+                    elements: state.elements
+                };
+                
+                try {
+                    await localforage.setItem(STORE_KEY, data);
+                    document.getElementById('save-status').innerText = '✔️ Autosalvo';
+                    document.getElementById('save-status').style.color = '#10b981';
+                } catch(err) {
+                    console.error('Erro ao salvar no IndexedDB', err);
+                    document.getElementById('save-status').innerText = '❌ Erro ao salvar';
+                    document.getElementById('save-status').style.color = 'red';
+                }
+            }, 500);
+        }
+
+        async function loadFromStorage() {
+            try {
+                const data = await localforage.getItem(STORE_KEY);
+                if (data) {
+                    state = {
+                        uploadedBgURL: data.uploadedBgURL || '',
+                        elements: data.elements || []
+                    };
+                    UI.mainText.value = data.mainText || '';
+                    UI.signature.value = data.signature || '';
+                    UI.ratio.value = data.ratio || 'ratio-portrait';
+                    UI.canvasCorners.value = data.canvasCorners || '0px';
+                    UI.bgType.value = data.bgType || 'solid';
+                    UI.bgColor.value = data.bgColor || '#ffffff';
+                    UI.gradColor1.value = data.gradColor1 || '#ff9a9e';
+                    UI.gradColor2.value = data.gradColor2 || '#fecfef';
+                    UI.gradAngle.value = data.gradAngle || 45;
+                    UI.overlayColor.value = data.overlayColor || '#000000';
+                    UI.overlayOpacity.value = data.overlayOpacity || 50;
+                    UI.font.value = data.font || 'font-modern';
+                    UI.weight.value = data.weight || '400';
+                    UI.alignH.value = data.alignH || 'center';
+                    UI.alignV.value = data.alignV || 'center';
+                    UI.size.value = data.size || 20;
+                    UI.padding.value = data.padding || 40;
+                    UI.textColor.value = data.textColor || '#111827';
+                }
+            } catch(e) { console.log('Sem estado prévio salvo ou erro de leitura'); }
+            
+            updateGlobalVisuals();
+            renderElements();
+            history = []; historyIndex = -1;
+            pushHistory();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        document.getElementById('download-btn').addEventListener('click', async (e) => {
+            const btn = e.target;
+            btn.innerText = 'Processando...';
+            
+            let hadSelection = activeElId;
+            if (hadSelection) selectElement(null);
+
+            await new Promise(r => setTimeout(r, 100));
+
+            try {
+                const canvas = await html2canvas(UI.canvas, {
+                    scale: 3, 
+                    useCORS: true, 
+                    backgroundColor: null,
+                    logging: false
+                });
+                
+                const link = document.createElement('a');
+                link.download = `EstudioPro_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('Imagem salva com sucesso!');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao exportar.');
+            }
+            
+            if (hadSelection) selectElement(hadSelection);
+            btn.innerText = '💾 Salvar Imagem';
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            UI.gradAngleVal.textContent = `${UI.gradAngle.value}°`;
+        });
+    </script>
+</body>
+</html>
